@@ -4,11 +4,11 @@ const subscriptionSchema  = new mongoose.Schema(
     {
         subscriber : {
             type : mongoose.Schema.Types.ObjectId,
-            ref : "user"
+            ref : "User"
         },
         channel : {
             type : mongoose.Schema.Types.ObjectId,
-            ref : "user"
+            ref : "User"
         }
     },
     {
@@ -16,4 +16,4 @@ const subscriptionSchema  = new mongoose.Schema(
     }
 );
 
-export const Subscription = mongoose.model("Subscription" , subscriptionSchema); 
+export const Subscription = mongoose.model("Subscription" , subscriptionSchema);

@@ -23,7 +23,7 @@ const videoSchema = new mongoose.Schema(
             type : String,
             required : true
         },
-        view : {
+        views : {
             type : Number,
             default : 0
         },
@@ -41,6 +41,7 @@ const videoSchema = new mongoose.Schema(
     }
 );
 
+videoSchema.index({ title: "text", description: "text" });
 videoSchema.plugin(mongooseAggregatePaginate);
 
 export const Video = mongoose.model("Video" , videoSchema);

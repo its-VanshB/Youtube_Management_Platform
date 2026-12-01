@@ -1,22 +1,53 @@
-import {v2 as cloudinary}  from "cloudinary";
+import { v2 as cloudinary } from "cloudinary";
 import fs from "fs";
 
-cloudinary.config({
-    cloud_name : process.env.CLOUDINARY_CLOUD_NAME,
-    api_key : process.env.CLOUDINARY_API_KEY,
-    api_secret : process.env.CLOUDINARY_API_SECRET
-});
+const removeTempFile = (filePath) => {
+    if (!filePath) return;
+    try {
+        if (fs.existsSync(filePath)) {
+            fs.unlinkSync(filePath);
+        }
+    } catch {
+        // Ignore cleanup failures for temporary files
+    }
+};
+
+const configureCloudinary = () => {
+    const cloud_name = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+    const api_key = process.env.CLOUDINARY_API_KEY?.trim();
+    const api_secret = process.env.CLOUDINARY_API_SECRET?.trim();
+
+    if (!cloud_name || !api_key || !api_secret) {
+        return false;
+    }
+
+    cloudinary.config({
+        cloud_name,
+        api_key,
+        api_secret,
+        secure: true
+    });
+    return true;
+};
 
 const uploadOnCloudinary = async (localFilePath) => {
-    try{
-        if(!localFilePath) return null;
-        const response = await cloudinary.uploader.upload(localFilePath ,{resource_type : "auto"});
-        fs.unlinkSync(localFilePath);
-        return response;
-    }catch(error){
-        fs.unlinkSync(localFilePath);
-        return null;
-    }
-}
+    if (!localFilePath) return null;
 
-export {uploadOnCloudinary};
+    try {
+        if (!configureCloudinary()) {
+            console.error("Cloudinary upload failed: missing CLOUDINARY_* environment variables");
+            return null;
+        }
+        const response = await cloudinary.uploader.upload(localFilePath, {
+            resource_type: "auto"
+        });
+        return response;
+    } catch (error) {
+        console.error("Cloudinary upload failed:", error?.message || error);
+        return null;
+    } finally {
+        removeTempFile(localFilePath);
+    }
+};
+
+export { uploadOnCloudinary, removeTempFile };
