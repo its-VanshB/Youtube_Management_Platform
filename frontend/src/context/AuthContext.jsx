@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api } from "../api";
+import { api, clearAuthTokens } from "../api";
 
 const AuthContext = createContext(null);
 
@@ -83,6 +83,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Clear local session even if request fails
     }
+    clearAuthTokens();
     setUser(null);
     setSubscriptions([]);
     notify("Signed out", "info");

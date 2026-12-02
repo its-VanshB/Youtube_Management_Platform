@@ -1,8 +1,11 @@
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import os from "os";
 
-const TEMP_DIR = "./public/temp";
+const TEMP_DIR = process.env.VERCEL
+    ? path.join(os.tmpdir(), "streamly-uploads")
+    : "./public/temp";
 
 const ensureTempDir = () => {
     if (!fs.existsSync(TEMP_DIR)) {

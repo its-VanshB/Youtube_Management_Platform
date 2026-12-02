@@ -16,15 +16,36 @@ const buildMongoUri = (rawUri) => {
     }
 };
 
+let connectionPromise = null;
+
 const connectDB = async () => {
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
+
     if (!process.env.MONGODB_URI) {
         throw new Error("MONGODB_URI is required");
     }
 
-    const uri = buildMongoUri(process.env.MONGODB_URI);
-    const connectionInstance = await mongoose.connect(uri);
-    console.log(`MONGODB connected !! DB HOST: ${connectionInstance.connection.host} / DB: ${connectionInstance.connection.name}`);
-    return connectionInstance;
+    if (!connectionPromise) {
+        const uri = buildMongoUri(process.env.MONGODB_URI);
+        connectionPromise = mongoose
+            .connect(uri, {
+                serverSelectionTimeoutMS: 10000
+            })
+            .then((connectionInstance) => {
+                console.log(
+                    `MONGODB connected !! DB HOST: ${connectionInstance.connection.host} / DB: ${connectionInstance.connection.name}`
+                );
+                return connectionInstance;
+            })
+            .catch((error) => {
+                connectionPromise = null;
+                throw error;
+            });
+    }
+
+    return connectionPromise;
 };
 
 export { buildMongoUri };

@@ -6,11 +6,15 @@ import { ApiResponse } from "../utils/api_response.js";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 
-const getCookieOptions = () => ({
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax"
-});
+const getCookieOptions = () => {
+    const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+    return {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: isProd ? "none" : "lax",
+        path: "/"
+    };
+};
 
 const generateAccessAndRefreshToken = async (userId) => {
     try {
@@ -91,7 +95,13 @@ const registerUser = asyncHandler(async (req, res) => {
         .status(201)
         .cookie("accessToken", accessToken, options)
         .cookie("refreshToken", refreshToken, options)
-        .json(new ApiResponse(201, createdUser, "User registered successfully"));
+        .json(
+            new ApiResponse(
+                201,
+                { ...createdUser.toObject(), accessToken, refreshToken },
+                "User registered successfully"
+            )
+        );
 });
 
 const loginUser = asyncHandler(async (req, res) => {

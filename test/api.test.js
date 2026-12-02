@@ -9,6 +9,12 @@ const { User } = await import("../src/models/user.model.js");
 const { Comment } = await import("../src/models/comment.model.js");
 const { Playlist } = await import("../src/models/playlist.model.js");
 
+test("root route returns API status JSON", async () => {
+    const response = await request(app).get("/");
+    assert.equal(response.status, 200);
+    assert.equal(response.body.success, true);
+});
+
 test("health check returns success", async () => {
     const response = await request(app).get("/api/v1/health-check");
     assert.equal(response.status, 200);

@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import multer from "multer";
+import connectDB from "./db/connectDB.js";
 
 import userRouter from "./routes/user.routes.js";
 import healthCheckRouter from "./routes/healthCheck.routes.js";
@@ -13,13 +14,23 @@ import subscriptionRouter from "./routes/subscription.routes.js";
 import tweetRouter from "./routes/tweet.routes.js";
 
 const app = express();
+app.set("trust proxy", 1);
+
+const DEFAULT_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://youtubemanagementplatform-frontend.vercel.app"
+];
 
 const resolveCorsOrigin = () => {
     const raw = process.env.CORS_ORIGIN?.trim();
-    if (!raw) return ["http://localhost:5173", "http://127.0.0.1:5173"];
-    const origins = raw.split(",").map((item) => item.trim()).filter(Boolean);
+    if (!raw) return DEFAULT_ALLOWED_ORIGINS;
+    const origins = raw
+        .split(",")
+        .map((item) => item.trim().replace(/\/+$/, ""))
+        .filter(Boolean);
     if (origins.includes("*")) return true;
-    return origins;
+    return Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...origins]));
 };
 
 app.use(cors({
@@ -31,8 +42,37 @@ app.use(express.urlencoded({ extended: true, limit: "64kb" }));
 app.use(express.static("public"));
 app.use(cookieParser());
 
-app.use("/api/v1/users", userRouter);
+app.get("/", (_req, res) => {
+    res.status(200).json({
+        success: true,
+        statusCode: 200,
+        message: "Streamly API is running",
+        data: {
+            health: "/api/v1/health-check",
+            videos: "/api/v1/videos"
+        }
+    });
+});
+
 app.use("/api/v1/health-check", healthCheckRouter);
+
+app.use("/api/v1", async (_req, res, next) => {
+    if (!process.env.VERCEL) return next();
+    try {
+        await connectDB();
+        return next();
+    } catch (error) {
+        console.error("Database connection failed:", error?.message || error);
+        return res.status(503).json({
+            success: false,
+            statusCode: 503,
+            message:
+                "Database connection unavailable. Please configure MONGODB_URI in your Vercel environment variables."
+        });
+    }
+});
+
+app.use("/api/v1/users", userRouter);
 app.use("/api/v1/videos", videoRouter);
 app.use("/api/v1/comments", commentRouter);
 app.use("/api/v1/likes", likeRouter);

@@ -67,8 +67,9 @@ export default function Auth({ register = false }) {
         }
 
         const created = await api("/users/register", options);
-        setUser(created);
-        notify(`Welcome to Streamly, ${created.fullname}!`, "success");
+        const { accessToken: _at, refreshToken: _rt, ...createdUser } = created || {};
+        setUser(createdUser);
+        notify(`Welcome to Streamly, ${createdUser.fullname}!`, "success");
       } else {
         const res = await api("/users/login", {
           method: "POST",
@@ -77,13 +78,43 @@ export default function Auth({ register = false }) {
             password: form.password
           })
         });
-        if (res?.user) setUser(res.user);
-        else await refreshUser();
+        if (res?.user) {
+          setUser(res.user);
+          refreshUser();
+        } else {
+          await refreshUser();
+        }
         notify("Signed in", "success");
       }
       navigate("/");
     } catch (err) {
       setError(err.message || "Authentication failed");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const loginAsDemo = async () => {
+    setError("");
+    setSubmitting(true);
+    try {
+      const res = await api("/users/login", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier: "demo@streamly.dev",
+          password: "DemoPassword123!"
+        })
+      });
+      if (res?.user) {
+        setUser(res.user);
+        refreshUser();
+      } else {
+        await refreshUser();
+      }
+      notify("Signed in as demo creator (@vansh)", "success");
+      navigate("/");
+    } catch (err) {
+      setError(err.message || "Demo sign-in failed");
     } finally {
       setSubmitting(false);
     }
@@ -232,6 +263,18 @@ export default function Auth({ register = false }) {
             ? "Create account"
             : "Sign in"}
         </button>
+
+        {!register && (
+          <button
+            type="button"
+            className="pill-btn pill-btn-surface btn-full"
+            disabled={submitting}
+            onClick={loginAsDemo}
+            style={{ marginTop: 10 }}
+          >
+            Continue with Demo Creator (@vansh)
+          </button>
+        )}
 
         <p className="auth-footer">
           {register ? "Already have an account?" : "New to Streamly?"}{" "}
