@@ -4,7 +4,10 @@ import { app } from "../src/app.js";
 
 export default async function handler(req, res) {
     const url = req.url || "";
-    const isPublicHealth = url === "/" || url.startsWith("/api/v1/health-check");
+    const isPublicHealth =
+        url === "/" ||
+        url === "/api/index" ||
+        url.startsWith("/api/v1/health-check");
 
     if (!isPublicHealth) {
         try {

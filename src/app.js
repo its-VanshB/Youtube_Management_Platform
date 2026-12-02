@@ -42,7 +42,7 @@ app.use(express.urlencoded({ extended: true, limit: "64kb" }));
 app.use(express.static("public"));
 app.use(cookieParser());
 
-app.get("/", (_req, res) => {
+app.get(["/", "/api/index"], (_req, res) => {
     res.status(200).json({
         success: true,
         statusCode: 200,
